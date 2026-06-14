@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>점메추 - 팀 점심 메뉴 추천</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700;900&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+</head>
+<body class="room-page">
+
+<!-- 상단 헤더 -->
+<header class="room-header">
+    <a href="/" class="header-logo">
+        <span>🍽️</span> 점메추
+    </a>
+    <div class="room-id-badge">
+        방 코드: <strong id="displayRoomId"></strong>
+    </div>
+</header>
+
+<!-- JOIN 화면 -->
+<div id="joinScreen" class="screen">
+    <div class="screen-card join-card">
+        <div class="join-emoji">👋</div>
+        <h2>팀 점심 방에 참여하기</h2>
+        <p class="join-sub">팀원들이 기다리고 있어요!</p>
+        <div class="input-group">
+            <input type="text" id="joinName" class="name-input" placeholder="닉네임을 입력하세요" maxlength="20" autofocus>
+        </div>
+        <button class="create-btn" onclick="joinRoom()">
+            <span class="btn-emoji">🚀</span> 입장하기
+        </button>
+    </div>
+</div>
+
+<!-- 대기 화면 (싫어하는 음식 입력) -->
+<div id="waitingScreen" class="screen hidden">
+    <div class="container">
+        <div class="waiting-layout">
+
+            <!-- 왼쪽: 참여자 목록 -->
+            <div class="sidebar">
+                <div class="sidebar-card">
+                    <h3 class="sidebar-title">👥 참여자</h3>
+                    <div id="userList" class="user-list"></div>
+
+                    <div class="share-section">
+                        <p class="share-label">링크 공유</p>
+                        <div class="share-link-box">
+                            <input type="text" id="shareUrl" readonly class="share-url-input">
+                            <button class="copy-btn" onclick="copyLink()">복사</button>
+                        </div>
+                    </div>
+
+                    <div id="hostControls" class="host-controls hidden">
+                        <button class="force-btn" onclick="forceRecommend()">
+                            ⚡ 지금 바로 추천받기
+                        </button>
+                        <p class="force-hint">모두 제출 안 해도 추천 가능</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 오른쪽: 싫어하는 음식 입력 -->
+            <div class="main-area">
+                <div class="dislike-card">
+                    <div class="dislike-header">
+                        <h2>😤 오늘 먹기 싫은 것</h2>
+                        <p>음식 이름, 종류, 재료 뭐든 입력하세요</p>
+                    </div>
+
+                    <div class="dislike-input-area">
+                        <div class="autocomplete-wrapper">
+                            <input
+                                type="text"
+                                id="dislikeInput"
+                                class="dislike-text-input"
+                                placeholder="예: 매운 것, 라면, 중식, 기름진..."
+                                autocomplete="off"
+                            >
+                            <div id="autocompleteDropdown" class="autocomplete-dropdown hidden"></div>
+                        </div>
+                        <button class="add-tag-btn" onclick="addDislike()">추가</button>
+                    </div>
+
+                    <div id="dislikeTags" class="dislike-tags"></div>
+
+                    <div class="dislike-examples">
+                        <p class="examples-label">💡 예시로 눌러보세요</p>
+                        <div class="example-chips">
+                            <button class="example-chip" onclick="addExampleDislike('매운 것')">매운 것</button>
+                            <button class="example-chip" onclick="addExampleDislike('국물')">국물</button>
+                            <button class="example-chip" onclick="addExampleDislike('기름진')">기름진</button>
+                            <button class="example-chip" onclick="addExampleDislike('중식')">중식</button>
+                            <button class="example-chip" onclick="addExampleDislike('날 것')">날 것 (회)</button>
+                            <button class="example-chip" onclick="addExampleDislike('면')">면류</button>
+                            <button class="example-chip" onclick="addExampleDislike('내장')">내장류</button>
+                            <button class="example-chip" onclick="addExampleDislike('고기')">고기</button>
+                        </div>
+                    </div>
+
+                    <button id="submitBtn" class="submit-dislike-btn" onclick="submitDislikes()">
+                        ✅ 제출하기
+                    </button>
+
+                    <div id="submittedMessage" class="submitted-msg hidden">
+                        <div class="submitted-inner">
+                            <span class="submitted-icon">✅</span>
+                            <div>
+                                <strong>제출 완료!</strong>
+                                <p>다른 팀원들을 기다리는 중...</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 결과 화면 -->
+<div id="resultScreen" class="screen hidden">
+    <div class="container result-container">
+
+        <div id="resultCard" class="result-card">
+            <div class="result-header">
+                <div class="result-title-area">
+                    <h2 class="result-title">🎉 오늘의 점심 추천!</h2>
+                    <p class="result-sub">팀원들의 취향을 반영한 메뉴예요</p>
+                </div>
+                <div class="participants-summary" id="participantsSummary"></div>
+            </div>
+
+            <div class="recommendations-grid" id="recommendationsGrid"></div>
+
+            <!-- 위치 기반 식당 -->
+            <div class="restaurant-section">
+                <h3 class="section-title">📍 근처 식당 찾기</h3>
+                <div class="location-input-row">
+                    <input
+                        type="text"
+                        id="locationInput"
+                        class="location-input"
+                        placeholder="지하철역 또는 동네 이름 입력 (예: 강남역, 여의도)"
+                    >
+                    <button class="location-btn" onclick="searchRestaurants()">
+                        🔍 검색
+                    </button>
+                </div>
+                <div id="restaurantResults" class="restaurant-results hidden"></div>
+            </div>
+        </div>
+
+        <!-- 공유 버튼 -->
+        <div class="share-buttons">
+            <button class="share-btn kakao-btn" onclick="shareKakao()">
+                <img src="/static/images/kakao.svg" alt="" width="20"> 카카오톡 공유
+            </button>
+            <button class="share-btn copy-btn-share" onclick="shareLink()">
+                🔗 링크 복사
+            </button>
+            <button class="share-btn image-btn" onclick="saveImage()">
+                📷 이미지 저장
+            </button>
+            <button class="share-btn retry-btn" onclick="retryRecommend()">
+                🔄 다시 추천
+            </button>
+        </div>
+
+        <!-- 저장 알림 -->
+        <div id="saveToast" class="toast hidden">이미지가 저장되었습니다! 📷</div>
+    </div>
+</div>
+
+<script>
+    const ROOM_ID = '{{ room_id }}';
+</script>
+<script src="/static/js/room.js"></script>
+</body>
+</html>
